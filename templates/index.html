@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fattegories</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script>
+    // Pick light or dark before the page draws, so it doesn't flash.
+    const savedTheme = localStorage.getItem("theme");
+    if (savedTheme === "dark" || (!savedTheme && matchMedia("(prefers-color-scheme: dark)").matches)) {
+      document.documentElement.dataset.theme = "dark";
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <h1>Fattegories</h1>
+    <div class="header-right">
+      <span id="room-info"></span>
+      <button id="theme-toggle" onclick="toggleTheme()" title="Light / dark"></button>
+    </div>
+  </header>
+
+  <main>
+    <section id="screen-home" class="card home">
+      <h2 id="home-title">Play Fattegories</h2>
+      <label class="field">Your name
+        <input id="name" maxlength="20" autocomplete="off" placeholder="e.g. Sam">
+      </label>
+      <label class="choice"><input type="checkbox" id="as-viewer">
+        <span><b>Join as viewer</b><span class="muted">Watch (or judge) instead of playing.</span></span>
+      </label>
+      <div id="create-part">
+        <button class="btn-primary btn-lg btn-block" onclick="createRoom()">Create a room</button>
+        <div class="or"><span>or join one</span></div>
+      </div>
+      <div class="join-row">
+        <input id="code" maxlength="4" placeholder="CODE" autocomplete="off">
+        <button class="btn-primary" onclick="joinRoom()">Join</button>
+      </div>
+    </section>
+    <section id="screen-lobby" hidden></section>
+    <section id="screen-playing" hidden></section>
+    <section id="screen-review" hidden></section>
+  </main>
+
+  <div id="toast" hidden></div>
+
+  <script src="/static/socket.io.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
