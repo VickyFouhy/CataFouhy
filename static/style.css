@@ -1,0 +1,218 @@
+/* style.css - how everything LOOKS. Try changing the colours below! */
+:root {
+  --bg: #f4f6fa;
+  --card: #ffffff;
+  --field: #ffffff;       /* inputs and plain buttons */
+  --text: #1c2230;
+  --muted: #6b7385;
+  --accent: #2d6cdf;      /* the main "brand" colour (blue) */
+  --accent-soft: #eaf1fd; /* light blue, e.g. the list you voted for */
+  --good: #2f9e5b;
+  --bad: #d64545;
+  --gold: #e0a526;
+  --gold-text: #a87400;
+  --gold-soft: #fffaf0;
+  --ok-chip: #e3f5ea;   --ok-chip-text: #1f6e3f;
+  --dup-chip: #fbefd2;  --dup-chip-text: #8a6208;
+  --bad-chip: #fbe3e3;
+  --toast-bg: #1c2230;  --toast-text: #ffffff;
+  --line: #dde2ea;
+  color-scheme: light;
+}
+
+/* Dark mode. game.js puts data-theme="dark" on the <html> tag when you press 🌙,
+   and these values replace the ones above. Nothing else in this file has to change,
+   because everything below uses var(--something) instead of a fixed colour. */
+:root[data-theme="dark"] {
+  --bg: #12151c;
+  --card: #1c212b;
+  --field: #262c38;
+  --text: #e8ebf2;
+  --muted: #9099ab;
+  --accent: #4a7de6;
+  --accent-soft: #1e2b45;
+  --good: #3fb871;
+  --bad: #ef6464;
+  --gold: #e0a526;
+  --gold-text: #f0c15a;
+  --gold-soft: #2a2516;
+  --ok-chip: #193324;   --ok-chip-text: #7fd8a1;
+  --dup-chip: #3a2f14;  --dup-chip-text: #f0c15a;
+  --bad-chip: #3b1d1d;
+  --toast-bg: #e8ebf2;  --toast-text: #12151c;
+  --line: #2f3644;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 16px; border-bottom: 1px solid var(--line); gap: 12px; flex-wrap: wrap;
+}
+header h1 { margin: 0; font-size: 1.3rem; color: var(--accent); }
+.header-right { display: flex; align-items: center; gap: 12px; }
+#theme-toggle { padding: 6px 10px; font-size: 1.1rem; line-height: 1; }
+
+main { max-width: 720px; margin: 0 auto; padding: 16px; }
+
+h2 { margin-top: 0; }
+.center { text-align: center; }
+.muted { color: var(--muted); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 16px 0; }
+.row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.or { text-align: center; color: var(--muted); margin: 16px 0 8px; }
+
+input, select, button { font: inherit; }
+input, select { padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--text); }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-weight: 600; }
+#code-input { text-transform: uppercase; width: 8em; letter-spacing: 0.2em; }
+
+button {
+  padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--field); color: var(--text); cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: 0.6; cursor: default; }
+button.big { width: 100%; background: var(--accent); color: #fff; border: none; font-weight: 700; padding: 14px; margin-top: 12px; }
+button.link { border: none; background: none; color: var(--muted); text-decoration: underline; padding: 4px; }
+button.good { background: var(--good); color: #fff; border: none; }
+button.bad  { background: var(--bad); color: #fff; border: none; }
+
+.code { font-family: ui-monospace, monospace; font-weight: 700; letter-spacing: 0.1em; }
+.big-code { font-size: 1.6rem; color: var(--accent); }
+.tag { font-size: 0.8rem; background: var(--bg); border-radius: 6px; padding: 2px 6px; }
+
+.players, .standings { list-style: none; padding: 0; margin: 0; }
+.players li, .standings li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.standings li { display: flex; justify-content: space-between; }
+
+.choice { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
+
+/* List voting */
+/* auto-fill + minmax = "as many 260px-wide columns as fit": 2 per row on a laptop, 1 on a phone. */
+.list-options { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.list-option { display: flex; flex-direction: column; gap: 4px; padding: 14px; text-align: left; }
+.list-option .list-name { font-size: 1.1rem; font-weight: 700; }
+.list-option.played { opacity: 0.7; }
+.list-option.chosen { border: 2px solid var(--accent); background: var(--accent-soft); }
+
+/* Playing */
+/* The bar with the letter + timer. position: sticky + top: 0 = "stay pinned
+   to the top of the screen once you scroll down to here". */
+.sticky-bar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; gap: 14px; align-items: center;
+  background: var(--bg); padding: 10px 0; margin-bottom: 8px;
+  border-bottom: 2px solid var(--line);
+}
+.bar-middle { flex: 1; min-width: 0; }
+.letter {
+  width: 84px; height: 84px; flex-shrink: 0; border-radius: 14px; background: var(--accent); color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 3rem; font-weight: 800; line-height: 1;
+}
+.letter-label { font-size: 0.65rem; letter-spacing: 0.15em; font-weight: 700; opacity: 0.85; margin-bottom: 2px; }
+.list-title { font-size: 1.3rem; font-weight: 700; }
+.timer { font-size: 1.8rem; font-weight: 700; font-family: ui-monospace, monospace; }
+.timer.urgent { color: var(--bad); }
+
+/* The big "Your letter is B" announcement at the start of a round. */
+.splash {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--accent); color: #fff; font-size: 1.6rem; font-weight: 700;
+  animation: splash-out 2.5s forwards;
+}
+.splash-letter { font-size: 10rem; line-height: 1; font-weight: 900; }
+.splash.waiting { animation: none; }   /* stays up until the host keeps the letter */
+.splash-buttons { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; justify-content: center; }
+.splash-buttons button {
+  font-size: 1.15rem; font-weight: 700; padding: 14px 26px; border-radius: 12px;
+  background: #fff; color: #1c2230; border: 2px solid #fff;
+}
+.splash-buttons button:last-child { background: transparent; color: #fff; }
+.splash-buttons button:hover { transform: translateY(-1px); }
+.splash-wait { margin-top: 28px; font-size: 1rem; font-weight: 500; opacity: 0.9; }
+.splash-quote {
+  margin: 24px 24px 0; max-width: 560px; text-align: center;
+  font-size: 1.3rem; font-weight: 500; font-style: italic; line-height: 1.4;
+}
+.splash-quote footer { margin-top: 8px; font-size: 0.95rem; font-style: normal; opacity: 0.85; }
+@keyframes splash-out {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.answer-row {
+  display: grid; grid-template-columns: 2em 1fr; gap: 4px 8px; align-items: center;
+  padding: 8px 0; border-bottom: 1px solid var(--line);
+}
+.answer-row .num { color: var(--muted); grid-row: span 2; }
+.answer-row .cat { font-weight: 600; }
+
+/* Reviewing */
+.entries { list-style: none; padding: 0; }
+.entry {
+  display: grid; grid-template-columns: 1fr; gap: 4px 12px; align-items: center;
+  background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--good);
+  border-radius: 10px; padding: 12px; margin-bottom: 8px;
+}
+.entry .answer { font-size: 1.2rem; font-weight: 700; grid-column: 1; }
+.entry .badge { font-size: 0.85rem; color: var(--muted); grid-column: 1; }
+.entry .controls { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.entry .controls:empty { display: none; }
+.entry.is-clever { border-left-color: var(--gold); background: var(--gold-soft); }
+.entry .mine { color: var(--muted); font-style: italic; font-size: 0.9rem; }
+.tally { margin-left: 8px; }
+
+/* The Yes / No boxes. Grey until picked, then solid green or red. */
+.vote-btn { min-width: 70px; font-weight: 700; border-width: 2px; }
+.vote-btn.yes { color: var(--good); border-color: var(--good); }
+.vote-btn.no  { color: var(--bad);  border-color: var(--bad); }
+.vote-btn.yes.on { background: var(--good); color: #fff; }
+.vote-btn.no.on  { background: var(--bad);  color: #fff; }
+/* The clever button sits right next to Yes/No, in gold, so it's clearly a BONUS, not a vote. */
+.vote-btn.clever { color: var(--gold-text); border-color: var(--gold); }
+.vote-btn.clever.on { background: var(--gold); color: #fff; }
+.chip-pts { font-size: 0.8rem; margin-left: 2px; }
+.entry.blank, .entry.wrong_letter, .entry.rejected { border-left-color: var(--bad); }
+.entry.duplicate { border-left-color: var(--gold); }
+.entry.rejected .answer, .entry.wrong_letter .answer { text-decoration: line-through; }
+
+/* Scoreboard */
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.card-head h2 { margin: 0; }
+.table-wrap { overflow-x: auto; }
+table.scores { border-collapse: collapse; width: 100%; }
+table.scores th, table.scores td { padding: 8px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.scores td.name { text-align: left; font-weight: 600; }
+table.scores td.total { font-weight: 800; font-size: 1.1rem; }
+table.scores sup { color: var(--accent); }
+.edit-cell { display: flex; align-items: center; justify-content: center; gap: 6px; }
+button.adj { padding: 2px 10px; font-weight: 700; }
+.small { font-size: 0.85rem; }
+
+/* Round results: anonymous answer chips */
+.summary-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.summary-row .cat { font-weight: 600; margin-bottom: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.9rem; background: var(--bg); border: 2px solid transparent; }
+.chip.ok { background: var(--ok-chip); color: var(--ok-chip-text); }
+.chip.duplicate { background: var(--dup-chip); color: var(--dup-chip-text); }
+.chip.rejected, .chip.wrong_letter { background: var(--bad-chip); color: var(--bad); text-decoration: line-through; }
+.chip.mine { border-color: var(--text); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+#toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--toast-bg); color: var(--toast-text); padding: 12px 18px; border-radius: 10px; max-width: 90vw;
+}
+[hidden] { display: none !important; }

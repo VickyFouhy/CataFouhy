@@ -1,0 +1,64 @@
+<!doctype html>
+<!--
+  index.html - the SKELETON of the page.
+
+  There's one <section> per phase of the game ("screen-lobby", "screen-playing", ...).
+  game.js shows exactly one of them at a time and fills it with content.
+  Only the home screen is written out here, because it never changes.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fattegories</title>
+  <!-- url_for(...) is Flask filling in the right address for our CSS file -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <!-- Pick light or dark BEFORE the page draws, so it doesn't flash white first.
+       Uses your saved choice if there is one, otherwise your computer's setting. -->
+  <script>
+    const savedTheme = localStorage.getItem("theme");
+    const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    if (savedTheme === "dark" || (!savedTheme && systemDark)) {
+      document.documentElement.dataset.theme = "dark";
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <h1>Fattegories</h1>
+    <div class="header-right">
+      <div id="room-info"></div>
+      <button id="theme-toggle" onclick="toggleTheme()" title="Switch light / dark mode"></button>
+    </div>
+  </header>
+
+  <main>
+    <section id="screen-home">
+      <div class="card">
+        <label class="field">Your name
+          <input id="name-input" maxlength="20" placeholder="e.g. Captain Crunch" autocomplete="off">
+        </label>
+        <button class="big" onclick="createGame()">Create a new game</button>
+        <div class="or">or join a friend's game</div>
+        <div class="row">
+          <input id="code-input" maxlength="4" placeholder="CODE" autocomplete="off">
+          <button onclick="joinGame()">Join</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-lobby" hidden></section>
+    <section id="screen-list_vote" hidden></section>
+    <section id="screen-playing" hidden></section>
+    <section id="screen-review" hidden></section>
+    <section id="screen-round_results" hidden></section>
+    <section id="screen-final" hidden></section>
+  </main>
+
+  <div id="toast" hidden></div>
+
+  <!-- The Socket.IO library (handles the live connection), then our own code -->
+  <script src="{{ url_for('static', filename='socket.io.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='game.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+[
+  {
+    "name": "Born in the USA",
+    "artist": "Bruce Springsteen",
+    "quote": "Born down in a dead man's town",
+    "categories": [
+      "A US state", "Something related to US politics", "An American food", "Something you could find in New York",
+      "A college or university", "An American sports team", "A US celebrity", "A company",
+      "A TV show", "Something at a BBQ", "A word associated with money", "Something big"
+    ]
+  },
+  {
+    "name": "The Times They Are a-Changin'",
+    "artist": "Bob Dylan",
+    "quote": "Come gather 'round people, wherever you roam",
+    "categories": [
+      "A famous person from history", "A historic event", "An old song", "A recent song",
+      "A classic film", "An invention", "A childhood toy or game", "A fashion trend",
+      "A fad", "A website or app", "A band", "Something old-fashioned",
+      "Something that happened this year"
+    ]
+  },
+  {
+    "name": "Life Is a Highway",
+    "artist": "Tom Cochrane",
+    "quote": "Life is a highway, I wanna ride it all night long",
+    "categories": [
+      "A London Underground station", "Something that goes wrong on a trip", "Something in a car", "A city",
+      "A country", "Something at a service station", "Something you pack in a suitcase", "A way to travel",
+      "Something at the airport", "A road trip snack", "A song to sing in the car", "Something you'd see out the window"
+    ]
+  },
+  {
+    "name": "Bohemian Rhapsody",
+    "artist": "Queen",
+    "quote": "Is this the real life? Is this just fantasy?",
+    "categories": [
+      "A boy's name", "A girl's name", "An animal", "A musical instrument",
+      "A band or singer", "Something in the kitchen", "A sport", "A job",
+      "Something scary", "Something you'd shout", "A TV show", "A fantasy creature"
+    ]
+  },
+  {
+    "name": "Here Comes the Sun",
+    "artist": "The Beatles",
+    "quote": "Little darling, it's been a long cold lonely winter",
+    "categories": [
+      "Something at the beach", "Something in the desert", "An ice cream flavour", "A dessert",
+      "A holiday destination", "Something you pack for a holiday", "A summer drink", "A fruit",
+      "A sea creature", "Something hot", "Something yellow", "An outdoor activity"
+    ]
+  },
+  {
+    "name": "The Scientist",
+    "artist": "Coldplay",
+    "quote": "Nobody said it was easy",
+    "categories": [
+      "A word associated with numbers", "Something in a science lab", "Something in space", "A chemical element",
+      "Something inside your body", "An animal", "A type of weather", "An illness",
+      "A school subject", "A piece of software", "A plant", "Something in the ocean"
+    ]
+  },
+  {
+    "name": "The Boxer",
+    "artist": "Simon & Garfunkel",
+    "quote": "I am just a poor boy, though my story's seldom told",
+    "categories": [
+      "A superhero", "A movie villain", "A fairy tale character", "A cartoon character",
+      "A famous athlete", "Something you could win", "A competition or contest", "A board game",
+      "A word to describe someone brave", "Something small", "A dream job", "Something in a boxing ring"
+    ]
+  },
+  {
+    "name": "Cheeseburger in Paradise",
+    "artist": "Jimmy Buffett",
+    "quote": "Heaven on earth with an onion slice",
+    "categories": [
+      "A fast food chain", "Something you'd put in a burger", "A pizza topping", "A vegetable",
+      "A breakfast food", "A chocolate bar or sweet", "A drink you'd order at a bar", "A food from another country",
+      "A tropical destination", "Something at a hotel", "A word associated with paradise", "A word associated with buffet"
+    ]
+  },
+  {
+    "name": "House of the Rising Sun",
+    "artist": "The Animals",
+    "quote": "There is a house in New Orleans they call the Rising Sun",
+    "categories": [
+      "Something in the bathroom", "A piece of furniture", "A household chore", "A boy's name",
+      "Something you'd hide from your mum", "A tool", "Something in the garden", "Something in a bedroom",
+      "Something you plug in", "A pet", "A girl's name", "Something that breaks easily"
+    ]
+  }
+]

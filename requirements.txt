@@ -1,0 +1,3 @@
+# Python packages this game needs. Install with:  pip install -r requirements.txt
+Flask==3.1.3
+Flask-SocketIO==5.7.2
