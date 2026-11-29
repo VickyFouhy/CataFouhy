@@ -3,8 +3,9 @@ app.py - routing only. Receives events from browsers, calls the store/room,
 and sends each person in the room their own view of it.
 
 Run:  python app.py   then open http://localhost:5050
-      (phones on the same Wi-Fi: http://<this Mac's IP>:5050, e.g. http://192.168.0.12:5050)
+      (LAN testing: HOST=0.0.0.0 python app.py, then http://<this Mac's IP>:5050)
 """
+import os
 import threading
 import time
 
@@ -16,7 +17,7 @@ from rooms import RoomError
 from store import Store
 
 app = Flask(__name__)
-socketio = SocketIO(app)
+socketio = SocketIO(app, async_mode="threading")
 store = Store()
 lock = threading.Lock()   # one event at a time touches the store
 
@@ -236,6 +237,8 @@ def clock_loop():
 
 if __name__ == "__main__":
     socketio.start_background_task(clock_loop)
-    # 0.0.0.0 = reachable from other devices on the local network (phones on the same Wi-Fi).
+    # Use HOST=0.0.0.0 for LAN testing; production sits behind Caddy on localhost.
     # Debug is off because Flask's debugger shouldn't be reachable from the network.
-    socketio.run(app, host="0.0.0.0", port=5050, debug=False, allow_unsafe_werkzeug=True)
+    socketio.run(app, host=os.environ.get("HOST", "127.0.0.1"),
+                 port=int(os.environ.get("PORT", "5050")),
+                 debug=False, allow_unsafe_werkzeug=True)

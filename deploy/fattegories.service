@@ -1,0 +1,21 @@
+[Unit]
+Description=Fattegories game server
+After=network.target
+
+[Service]
+Type=simple
+User=ari
+WorkingDirectory=/home/ari/CataFouhy
+Environment=HOST=127.0.0.1
+Environment=PORT=5050
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/ari/CataFouhy/.venv/bin/gunicorn --config /home/ari/CataFouhy/gunicorn.conf.py wsgi:app
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

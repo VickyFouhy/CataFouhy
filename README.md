@@ -17,11 +17,14 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Open http://localhost:5050. Other devices on the same Wi-Fi use `http://<this machine's IP>:5050`.
+Open http://localhost:5050. For other devices on the same Wi-Fi, run
+`HOST=0.0.0.0 python app.py` and use `http://<this machine's IP>:5050`.
 Each browser is one person (the identity token is kept in `localStorage`), so to play several
 people on one machine use different browsers or browser profiles.
 
 Checks: `python -m unittest` (run from the project root).
+
+For the public HTTPS site on lumineers, see [the deployment instructions](deploy/README.md).
 
 ---
 
@@ -97,10 +100,10 @@ content and extra rules (the song lists, bonuses). Explain things to the colleag
 
 In order, each as small supervised steps:
 
-1. **Hosting behind Caddy** on the home server (developer leads). Notes:
-   - Bind to `127.0.0.1` behind Caddy (currently `0.0.0.0` for LAN testing) and `reverse_proxy` to it; Caddy passes WebSockets through.
-   - State is in memory, so run **exactly one process**. The current server is Werkzeug's dev server (`allow_unsafe_werkzeug=True`); choose a production setup that keeps a single process.
-   - Read the host/port from the environment rather than hard-coding them.
+1. **Hosting behind Caddy** on the home server: configuration and commands are in
+   [deploy/README.md](deploy/README.md). Production uses one threaded Gunicorn worker,
+   starts the game clock through `wsgi.py`, and binds to localhost behind Caddy.
+   `HOST` and `PORT` are configurable through the environment.
 2. **Bring back the colleague's extras** (they're agreed): alliteration bonus, clever ⭐ bonus, host score edits, and the song quote on the letter screen (`quote` and `artist` are already in `data/lists.json`). The earlier prototype on the `scratch` branch implements all four: `git show scratch:game.py`.
 3. **Stop showing member ids** on screen.
 4. **Upgrade Python.** The current venv is 3.9 (end of life); code is written to run on it.
