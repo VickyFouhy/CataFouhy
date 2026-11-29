@@ -11,6 +11,12 @@ REVIEW goes one category at a time. Each answer is either settled automatically
   - judge: the judge says yes (1) or no (0).
 Next only works once every answer in the category is decided.
 
+Bonuses (the host turns them on for the round):
+  - alliteration: an accepted answer's points are multiplied by how many of its words
+    start with the letter ("Big Blue Bus" for B = 3).
+  - clever: +1 for an accepted answer the judge starred, or that at least half of the
+    present players who can vote on it starred.
+
 Who is present is passed in by the room, so this file never needs to know about rooms.
 """
 from enum import Enum
@@ -56,8 +62,13 @@ def result(yes, no):
 
 
 class Round:
-    def __init__(self, list_name, categories, letter, mode, judge, players, ends_at, rng):
+    def __init__(self, list_name, categories, letter, mode, judge, players, ends_at, rng,
+                 alliteration=False, clever=False, quote="", artist=""):
         self.list_name = list_name
+        self.quote = quote                                   # a line from the song, shown while playing
+        self.artist = artist
+        self.alliteration = alliteration
+        self.clever = clever
         self.categories = list(categories)
         self.letter = letter
         self.mode = mode
@@ -71,6 +82,7 @@ class Round:
         self.order = {}                                      # category -> shuffled player ids (anonymous slots)
         self.votes = {}                                      # (player id, category) -> {voter id: True/False}
         self.decisions = {}                                  # (player id, category) -> True/False (judge mode)
+        self.stars = {}                                      # (player id, category) -> {ids who starred it}
         self.points = {pid: 0.0 for pid in players}          # added up as each category is finished
 
     # ------------------------------------------------------------------ #
@@ -105,6 +117,8 @@ class Round:
                 order.remove(pid)
         for ballot in self.votes.values():
             ballot.pop(pid, None)
+        for starred in self.stars.values():
+            starred.discard(pid)
 
     # ------------------------------------------------------------------ #
     # REVIEW: automatic results
@@ -169,6 +183,57 @@ class Round:
         best, worst = result(yes + remaining, no), result(yes, no + remaining)
         return best if best == worst else None
 
+    # ------------------------------------------------------------------ #
+    # REVIEW: bonuses
+    # ------------------------------------------------------------------ #
+    def star(self, voter, slot, present):
+        """Clever bonus: star an answer (tap again to take it back). In judge mode only the
+        judge can; in democracy, anyone who can vote on it."""
+        pid = self._slot_owner(slot)
+        if not self.clever:
+            raise GameError("CLEVER_BONUS_OFF")
+        if self.status(pid, self.index) != "vote":
+            raise GameError("NO_VOTE_NEEDED")
+        if self.mode == Mode.JUDGE:
+            if voter != self.judge:
+                raise GameError("NOT_THE_JUDGE")
+        elif voter not in self.voters_for(pid, present):
+            raise GameError("CANNOT_VOTE_ON_THIS")
+        starred = self.stars.setdefault((pid, self.index), set())
+        if voter in starred:
+            starred.remove(voter)
+        else:
+            starred.add(voter)
+
+    def star_count(self, pid, cat, present):
+        """Stars that count: the judge's, or present players who can vote on it."""
+        starred = self.stars.get((pid, cat), set())
+        if self.mode == Mode.JUDGE:
+            return 1 if self.judge in starred else 0
+        return sum(1 for v in self.voters_for(pid, present) if v in starred)
+
+    def is_clever(self, pid, cat, present):
+        if not self.clever:
+            return False
+        stars = self.star_count(pid, cat, present)
+        if self.mode == Mode.JUDGE:
+            return stars == 1
+        return stars > 0 and stars * 2 >= len(self.voters_for(pid, present))
+
+    def points_for(self, pid, cat, present):
+        """Points for an answer with bonuses, or None if it isn't decided yet.
+        Bonuses only apply to answers that got points."""
+        base = self.outcome(pid, cat, present)
+        if not base:
+            return base
+        points = base
+        if self.alliteration:
+            words = normalize(self.answers[pid][cat]).split()
+            points *= max(1, sum(1 for w in words if w[0].upper() == self.letter))
+        if self.is_clever(pid, cat, present):
+            points += 1
+        return points
+
     def tally(self, pid, cat, present):
         """(yes, no, voters) counting only present voters."""
         voters = self.voters_for(pid, present)
@@ -188,7 +253,7 @@ class Round:
         if not self.category_decided(present):
             raise GameError("NOT_ALL_DECIDED")
         for pid in self.order[self.index]:
-            self.points[pid] += self.outcome(pid, self.index, present)
+            self.points[pid] += self.points_for(pid, self.index, present)
         self.index += 1
         if self.index >= len(self.categories):
             self.phase = Phase.DONE

@@ -95,6 +95,84 @@ class InGame(RoomTestCase):
         self.start(room, alice.id)
         self.assertRoomError("NOT_IN_LOBBY", room.start_round, alice.id, "DEMOCRACY", None, 0, random.Random())
 
+    def test_lobby_shows_points_gained_last_round(self):
+        room, alice, _ = self.store.create_room("Alice")
+        _, bob, _ = self.store.join_room(room.code, "Bob")
+        _, vic, _ = self.store.join_room(room.code, "Vic", viewer=True)
+        self.start(room, alice.id)
+        letter = room.round.letter
+        room.save_answers(alice.id, [letter + "pple"], 0)
+        room.tick(room.round.ends_at)
+        room.vote_answer(bob.id, room.round.order[0].index(alice.id), True)
+        room.next(alice.id)
+        room.end_round(alice.id)
+        v = room.view(alice.id, 0)
+        gained = {m["id"]: m["gained"] for m in v["members"]}
+        self.assertEqual(gained, {alice.id: 1.0, bob.id: 0.0, vic.id: None})
+        self.assertEqual(v["round_winners"], [alice.id])
+        self.start(room, alice.id)
+        self.assertEqual(room.view(alice.id, 0)["round_winners"], [])
+
+    def play_one_answer(self, room, alice, bob, answer):
+        """Alice answers category 1, time runs out, Bob votes yes."""
+        self.start(room, alice.id)
+        room.save_answers(alice.id, [answer.replace("_", room.round.letter)], 0)
+        room.tick(room.round.ends_at)
+        slot = room.round.order[0].index(alice.id)
+        room.vote_answer(bob.id, slot, True)
+        return slot
+
+    def test_alliteration_multiplies_points(self):
+        room, alice, _ = self.store.create_room("Alice")
+        _, bob, _ = self.store.join_room(room.code, "Bob")
+        room.set_bonuses(alice.id, True, False)
+        self.play_one_answer(room, alice, bob, "The _ig _lue bus")
+        room.next(alice.id)
+        room.end_round(alice.id)
+        self.assertEqual(alice.score, 2.0)   # "the" is ignored, "bus" doesn't start with the letter
+
+    def test_clever_star_adds_a_point(self):
+        room, alice, _ = self.store.create_room("Alice")
+        _, bob, _ = self.store.join_room(room.code, "Bob")
+        room.set_bonuses(alice.id, False, True)
+        slot = self.play_one_answer(room, alice, bob, "_pple")
+        room.star_answer(bob.id, slot)
+        self.assertEqual(room.view(bob.id, 0)["round"]["entries"][slot]["points"], 2.0)
+        self.assertRaises(Exception, room.star_answer, alice.id, slot)   # not on your own
+        room.next(alice.id)
+        room.end_round(alice.id)
+        self.assertEqual(alice.score, 2.0)
+
+    def test_no_bonus_on_rejected_answer(self):
+        room, alice, _ = self.store.create_room("Alice")
+        _, bob, _ = self.store.join_room(room.code, "Bob")
+        room.set_bonuses(alice.id, True, True)
+        slot = self.play_one_answer(room, alice, bob, "_pple")
+        room.vote_answer(bob.id, slot, False)
+        room.star_answer(bob.id, slot)
+        room.next(alice.id)
+        room.end_round(alice.id)
+        self.assertEqual(alice.score, 0.0)
+
+    def test_host_adjusts_scores_in_lobby_only(self):
+        room, alice, _ = self.store.create_room("Alice")
+        _, bob, _ = self.store.join_room(room.code, "Bob")
+        room.adjust_score(alice.id, bob.id, 1)
+        room.adjust_score(alice.id, bob.id, 1)
+        room.adjust_score(alice.id, bob.id, -1)
+        self.assertEqual(bob.score, 1.0)
+        self.assertRoomError("NOT_HOST", room.adjust_score, bob.id, bob.id, 1)
+        self.assertRoomError("BAD_CHANGE", room.adjust_score, alice.id, bob.id, 5)
+        self.start(room, alice.id)
+        self.assertRoomError("NOT_IN_LOBBY", room.adjust_score, alice.id, bob.id, 1)
+
+    def test_quote_shown_with_round(self):
+        room, alice, _ = self.store.create_room("Alice")
+        self.start(room, alice.id)
+        r = room.view(alice.id, 0)["round"]
+        self.assertTrue(r["quote"])
+        self.assertTrue(r["artist"])
+
 
 class Host(RoomTestCase):
     def test_host_can_hand_role_to_anyone_present_including_viewer(self):

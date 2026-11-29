@@ -90,9 +90,13 @@ function renderLobby() {
         ${m.id === v.host ? '<span class="tag tag-accent">Host</span>' : ""}
         ${m.role === "VIEWER" ? '<span class="tag">Viewer</span>' : ""}
         ${m.present ? "" : '<span class="tag">Away</span>'}
+        ${v.round_winners.includes(m.id) ? '<span class="tag tag-good">Round winner</span>' : ""}
         ${isHost() && m.id !== v.me && m.present ? `<button class="btn-ghost btn-sm" onclick="send('transfer_host',{to:'${m.id}'})">Make host</button>` : ""}
+        ${isHost() ? `<span class="score-edit">
+          <button class="btn-ghost btn-sm" title="Take a point off" onclick="send('adjust_score',{member:'${m.id}',change:-1})">−</button>
+          <button class="btn-ghost btn-sm" title="Add a point" onclick="send('adjust_score',{member:'${m.id}',change:1})">+</button></span>` : ""}
       </span>
-      <span class="person-score">${pts(m.score)}</span>
+      <span class="person-score">${pts(m.score)}${m.gained == null ? "" : ` <span class="gained">+${pts(m.gained)}</span>`}</span>
     </li>`).join("");
 
   const amPlayer = me().role === "PLAYER";
@@ -106,7 +110,9 @@ function renderLobby() {
   const viewers = v.members.filter((m) => m.role === "VIEWER" && m.present);
   if (!viewers.some((m) => m.id === hostJudge)) hostJudge = viewers.length ? viewers[0].id : null;
   if (!viewers.length) hostMode = "DEMOCRACY";
-  const hostCard = !isHost() ? '<p class="muted center">Waiting for the host to start the round…</p>' : `
+  const bonusesOn = [v.alliteration && "alliteration", v.clever && "clever ⭐"].filter(Boolean);
+  const hostCard = !isHost() ? `<p class="muted center">Waiting for the host to start the round…
+      ${bonusesOn.length ? `<br>Bonuses on: ${bonusesOn.join(", ")}` : ""}</p>` : `
     <div class="card">
       <h2>Start a round</h2>
       <div class="choices">
@@ -114,6 +120,12 @@ function renderLobby() {
           <span><b>Democracy</b><span class="muted">Players vote on each other's answers.</span></span></label>
         <label class="choice ${viewers.length ? "" : "disabled"}"><input type="radio" name="mode" value="JUDGE" ${hostMode === "JUDGE" ? "checked" : ""} ${viewers.length ? "" : "disabled"} onchange="hostMode=this.value">
           <span><b>Judge</b><span class="muted">${viewers.length ? "A viewer decides every answer." : "Needs a viewer to judge."}</span></span></label>
+      </div>
+      <div class="choices">
+        <label class="choice"><input type="checkbox" id="bonus-allit" ${v.alliteration ? "checked" : ""} onchange="sendBonuses()">
+          <span><b>✨ Alliteration bonus</b><span class="muted">"Big Blue Bus" for B scores 3: one per word starting with the letter.</span></span></label>
+        <label class="choice"><input type="checkbox" id="bonus-clever" ${v.clever ? "checked" : ""} onchange="sendBonuses()">
+          <span><b>⭐ Clever bonus</b><span class="muted">+1 if the judge stars an answer, or at least half the other players do.</span></span></label>
       </div>
       <div class="row">
         <label class="field">Judge
@@ -150,6 +162,10 @@ function renderLobby() {
     ${hostCard}`;
 }
 
+function sendBonuses() {
+  send("set_bonuses", { alliteration: el("bonus-allit").checked, clever: el("bonus-clever").checked });
+}
+
 function startRound() {
   send("start_round", { mode: hostMode, judge: hostMode === "JUDGE" ? hostJudge : null });
 }
@@ -171,6 +187,7 @@ function renderPlaying() {
           <div class="muted small">Everything must start with <b>${r.letter}</b></div></div>
         <div id="timer" class="timer"></div>
       </div>
+      ${r.quote ? `<blockquote class="quote">“${esc(r.quote)}”${r.artist ? `<span class="muted"> · ${esc(r.artist)}</span>` : ""}</blockquote>` : ""}
       <div class="answers">${body}</div>`;
     startCountdown(r.seconds_left);
   }
@@ -217,16 +234,19 @@ function renderReview() {
     if (e.status !== "vote") {
       pill = `<span class="pill pill-bad">${STATUS[e.status]} · 0</span>`;
     } else {
-      pill = e.points === null ? '<span class="pill">Undecided</span>'
-        : `<span class="pill ${e.points === 1 ? "pill-good" : e.points === 0 ? "pill-bad" : "pill-warn"}">${pts(e.points)} pt</span>`;
+      pill = e.base === null ? '<span class="pill">Undecided</span>'
+        : `<span class="pill ${e.base === 1 ? "pill-good" : e.base === 0 ? "pill-bad" : "pill-warn"}">${pts(e.points)} pt</span>`;
       if (r.mode === "DEMOCRACY") detail = `<span class="tally">✓ ${e.yes} &nbsp;✗ ${e.no} &nbsp;of ${e.voters}</span>`;
+      if (r.clever && r.mode === "DEMOCRACY" && e.stars) detail += `<span class="tally">⭐ ${e.stars}</span>`;
+      if (e.is_clever) detail += '<span class="pill pill-star">⭐ Clever</span>';
+      const star = r.clever ? `<button class="vote-btn star ${e.my_star ? "on" : ""}" onclick="send('star_answer',{slot:${e.slot}})">⭐ Clever</button>` : "";
       if (r.mode === "DEMOCRACY" && r.i_play && !e.mine) {
-        controls = yesNo("vote_answer", e.slot, e.my_vote === true, e.my_vote === false);
+        controls = yesNo("vote_answer", e.slot, e.my_vote === true, e.my_vote === false) + star;
       } else if (judging) {
-        controls = yesNo("judge_answer", e.slot, e.decision === true, e.decision === false);
+        controls = yesNo("judge_answer", e.slot, e.decision === true, e.decision === false) + star;
       }
     }
-    const cls = e.status !== "vote" ? "settled" : e.points === null ? "" : e.points === 0 ? "rejected" : "accepted";
+    const cls = e.status !== "vote" ? "settled" : e.base === null ? "" : e.base === 0 ? "rejected" : "accepted";
     return `<li class="entry ${cls}">
       <div class="entry-main">
         <span class="answer">${e.answer ? esc(e.answer) : "—"}</span>
@@ -242,7 +262,7 @@ function renderReview() {
     <div class="sticky-bar">
       ${letterBox(r.letter)}
       <div class="bar-middle"><div class="muted small">Category ${r.index + 1} of ${r.categories.length}
-        · ${r.mode === "JUDGE" ? "Judge" : "Democracy"}</div>
+        · ${r.mode === "JUDGE" ? "Judge" : "Democracy"}${r.alliteration ? " · ✨ Alliteration" : ""}${r.clever ? " · ⭐ Clever" : ""}</div>
         <div class="list-title">${esc(r.category)}</div></div>
     </div>
     <ul class="entries">${rows}</ul>

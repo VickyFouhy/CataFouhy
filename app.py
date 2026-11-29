@@ -166,6 +166,18 @@ def on_reset_scores(room, me, data):
     room.reset_scores(me)
 
 
+@socketio.on("set_bonuses")
+@room_action
+def on_set_bonuses(room, me, data):
+    room.set_bonuses(me, data.get("alliteration") is True, data.get("clever") is True)
+
+
+@socketio.on("adjust_score")
+@room_action
+def on_adjust_score(room, me, data):
+    room.adjust_score(me, str(data.get("member")), as_int(data.get("change")))
+
+
 @socketio.on("start_round")
 @room_action
 def on_start_round(room, me, data):
@@ -207,6 +219,12 @@ def on_judge_answer(room, me, data):
     if not isinstance(data.get("yes"), bool):
         raise RoomError("BAD_VOTE")
     room.judge_answer(me, as_int(data.get("slot")), data["yes"])
+
+
+@socketio.on("star_answer")
+@room_action
+def on_star_answer(room, me, data):
+    room.star_answer(me, as_int(data.get("slot")))
 
 
 @socketio.on("next")

@@ -60,9 +60,12 @@ class Room:
     members: dict = field(default_factory=dict)   # member id -> Member, in join order
     empty_since: float = None                     # set when the last person leaves
     round_seconds: int = 120                      # chosen by the host
+    alliteration: bool = False                    # bonuses, turned on by the host
+    clever: bool = False
     list_votes: dict = field(default_factory=dict)   # member id -> list index (lobby only)
     round: Round = None                           # the round being played, if any
     round_no: int = 0                             # goes up every round
+    last_round: dict = field(default_factory=dict)   # member id -> points gained last round
     _next_id: int = 1
 
     # ------------------------------------------------------------------ #
@@ -103,6 +106,7 @@ class Room:
         member = self._get(member_id)
         del self.members[member_id]
         self.list_votes.pop(member_id, None)
+        self.last_round.pop(member_id, None)
         if self.round:
             self.round.remove_player(member_id)
         if member.present:
@@ -135,6 +139,20 @@ class Room:
             raise RoomError("BAD_ROUND_LENGTH")
         self.round_seconds = seconds
 
+    def set_bonuses(self, by_id, alliteration, clever):
+        self._require_host(by_id)
+        self._require_lobby()
+        self.alliteration = bool(alliteration)
+        self.clever = bool(clever)
+
+    def adjust_score(self, by_id, member_id, change):
+        """The host corrects someone's total score by one point (lobby only)."""
+        self._require_host(by_id)
+        self._require_lobby()
+        if change not in (1, -1):
+            raise RoomError("BAD_CHANGE")
+        self._get(member_id).score += change
+
     def vote_list(self, member_id, index):
         """A player votes for which list to play next (lobby only)."""
         self._require_lobby()
@@ -149,6 +167,7 @@ class Room:
         self._require_lobby()
         for m in self.members.values():
             m.score = 0.0
+        self.last_round = {}
 
     # ------------------------------------------------------------------ #
     # Rounds
@@ -170,8 +189,11 @@ class Room:
             judge = judge_id
         chosen = self.lists[self._winning_list(rng)]
         self.round = Round(chosen["name"], chosen["categories"], rng.choice(LETTERS),
-                           mode, judge, players, now + self.round_seconds, rng)
+                           mode, judge, players, now + self.round_seconds, rng,
+                           alliteration=self.alliteration, clever=self.clever,
+                           quote=chosen.get("quote", ""), artist=chosen.get("artist", ""))
         self.list_votes = {}
+        self.last_round = {}
         self.round_no += 1
         self.state = RoomState.IN_GAME
 
@@ -186,6 +208,15 @@ class Room:
         if member_id != self._acting_judge():
             raise RoomError("NOT_THE_JUDGE")
         rnd.decide(rnd.judge, slot, yes)
+
+    def star_answer(self, member_id, slot):
+        """Clever bonus star. In judge mode the acting judge stars on the judge's behalf."""
+        rnd = self._require_round()
+        if rnd.mode == Mode.JUDGE:
+            if member_id != self._acting_judge():
+                raise RoomError("NOT_THE_JUDGE")
+            member_id = rnd.judge
+        rnd.star(member_id, slot, self._present_ids())
 
     def next(self, by_id):
         """Host (or the judge, in judge mode) moves to the next category.
@@ -204,9 +235,13 @@ class Room:
         self._finish_round()
 
     def _finish_round(self):
+        """Add the round's points to scores, and remember them so the lobby can show
+        what each player gained (until the next round starts or scores are reset)."""
+        self.last_round = {}
         for pid, pts in self.round.points.items():
             if pid in self.members:
                 self.members[pid].score += pts
+                self.last_round[pid] = pts
         self.round = None
         self.state = RoomState.LOBBY
 
@@ -222,6 +257,8 @@ class Room:
         tally = {}
         for idx in self.list_votes.values():
             tally[idx] = tally.get(idx, 0) + 1
+        best = max(self.last_round.values(), default=0)
+        winners = [pid for pid, pts in self.last_round.items() if pts == best and best > 0]
         v = {
             "code": self.code,
             "state": self.state.value,
@@ -229,9 +266,13 @@ class Room:
             "me": viewer_id,
             "round_seconds": self.round_seconds,
             "round_lengths": list(ROUND_LENGTHS),
+            "alliteration": self.alliteration,
+            "clever": self.clever,
             "members": [{"id": m.id, "name": m.name, "role": m.role.value,
-                         "present": m.present, "score": m.score}
+                         "present": m.present, "score": m.score,
+                         "gained": self.last_round.get(m.id)}   # None = didn't play last round
                         for m in self.members.values()],
+            "round_winners": winners,
             "lists": [{"index": i, "name": l["name"], "votes": tally.get(i, 0)}
                       for i, l in enumerate(self.lists)],
             "my_list_vote": self.list_votes.get(viewer_id),
@@ -248,6 +289,10 @@ class Room:
             "no": self.round_no,
             "phase": rnd.phase.value,
             "list_name": rnd.list_name,
+            "quote": rnd.quote,
+            "artist": rnd.artist,
+            "alliteration": rnd.alliteration,
+            "clever": rnd.clever,
             "categories": rnd.categories,
             "letter": rnd.letter,
             "mode": rnd.mode.value,
@@ -277,7 +322,11 @@ class Room:
                     "yes": yes, "no": no, "voters": voters,
                     "my_vote": rnd.votes.get((pid, cat), {}).get(viewer_id),
                     "decision": rnd.decisions.get((pid, cat)),
-                    "points": rnd.outcome(pid, cat, present),   # None = not decided yet
+                    "base": rnd.outcome(pid, cat, present),     # 1 / 0.5 / 0, None = not decided yet
+                    "points": rnd.points_for(pid, cat, present),   # with bonuses
+                    "stars": rnd.star_count(pid, cat, present),
+                    "my_star": viewer_id in rnd.stars.get((pid, cat), ()),
+                    "is_clever": rnd.is_clever(pid, cat, present),
                 })
             r.update({
                 "index": cat,

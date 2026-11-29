@@ -17,6 +17,8 @@
   --accent-hover: #1d4bb8;
   --accent-soft: #edf2fd;
   --good: #15803d;
+  --star: #b7791f;
+  --star-soft: #fdf6e3;
   --good-soft: #ecf8f0;
   --bad: #c2312f;
   --bad-soft: #fdf0f0;
@@ -49,6 +51,8 @@
   --accent-hover: #5583ec;
   --accent-soft: #1b2640;
   --good: #3fb46a;
+  --star: #e0a93a;
+  --star-soft: #2e2512;
   --good-soft: #13281b;
   --bad: #ef6461;
   --bad-soft: #2d1718;
@@ -196,6 +200,8 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   border: 1px solid var(--border); border-radius: 999px;
 }
 .tag-accent { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+.tag-good { color: var(--good); background: var(--good-soft); border-color: transparent; }
+.gained { margin-left: 4px; font-size: 0.8rem; font-weight: 600; color: var(--good); }
 
 .list-options { display: grid; gap: var(--s2); grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .list-option {
@@ -288,6 +294,19 @@ table.watch td.off { color: var(--bad); text-decoration: line-through; }
 .vote-btn.no:hover  { background: var(--bad-soft); }
 .vote-btn.yes.on { background: var(--good); color: #fff; }
 .vote-btn.no.on  { background: var(--bad);  color: #fff; }
+.vote-btn.star { color: var(--star); border-color: var(--star); }
+.vote-btn.star:hover { background: var(--star-soft); }
+.vote-btn.star.on { background: var(--star); color: #fff; }
+.pill-star { color: var(--star); background: var(--star-soft); }
+
+.score-edit { display: inline-flex; gap: 2px; }
+.score-edit .btn-sm { padding: 3px 9px; }
+
+.quote {
+  margin: 0 0 var(--s4); padding: var(--s2) var(--s4);
+  border-left: 3px solid var(--accent); font-style: italic; color: var(--text-2);
+}
+.quote .muted { font-style: normal; }
 
 /* ---------- Toast ---------- */
 #toast {
