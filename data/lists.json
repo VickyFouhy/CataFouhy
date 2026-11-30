@@ -37,7 +37,7 @@
     "categories": [
       "A boy's name", "A girl's name", "An animal", "A musical instrument",
       "A band or singer", "Something in the kitchen", "A sport", "A job",
-      "Something scary", "Something you'd shout", "A TV show", "A fantasy creature"
+      "Something scary", "Something you'd shout", "Something you collect", "A fantasy creature"
     ]
   },
   {
@@ -56,7 +56,7 @@
     "quote": "Nobody said it was easy",
     "categories": [
       "A word associated with numbers", "Something in a science lab", "Something in space", "An element on the periodic table",
-      "Something inside your body", "An animal", "A type of weather", "An illness",
+      "Something inside your body", "Something a toddler would say", "A type of weather", "An illness",
       "A school subject", "A piece of software", "A plant", "Something in the ocean"
     ]
   },
@@ -85,9 +85,59 @@
     "artist": "The Animals",
     "quote": "There is a house in New Orleans they call the Rising Sun",
     "categories": [
-      "Something in the bathroom", "A piece of furniture", "A household chore", "A boy's name",
+      "Something in the bathroom", "A piece of furniture", "A household chore", "A nickname",
       "Something you'd hide from your mum", "A tool", "Something in the garden", "Something in a bedroom",
-      "Something you plug in", "A pet", "A girl's name", "Something that breaks easily"
+      "Something you plug in", "A pet", "Someone you admire", "Something that breaks easily"
+    ]
+  },
+  {
+    "name": "We Didn't Start the Fire",
+    "artist": "Billy Joel",
+    "quote": "We didn't start the fire",
+    "categories": [
+      "A world leader", "Something in the news", "A word associated with power", "Something people argue about",
+      "A type of cheese", "Something with wheels", "A reason to be late", "A brand of clothing",
+      "Something sticky", "A type of dog", "Something in a handbag", "Something cold"
+    ]
+  },
+  {
+    "name": "I Love to Boogie",
+    "artist": "T. Rex",
+    "quote": "I love to boogie",
+    "categories": [
+      "A dance move", "Something that sparkles", "Something at a party", "A word associated with music",
+      "A type of shoe", "Something soft", "A breakfast cereal", "A famous couple",
+      "Something in a first aid kit", "Something that smells bad", "Something you can throw", "Something round"
+    ]
+  },
+  {
+    "name": "Cleopatra",
+    "artist": "The Lumineers",
+    "quote": "",
+    "categories": [
+      "A Greek god or goddess", "Something from ancient Egypt", "A famous queen", "A word associated with love",
+      "A type of boat", "Something you can fold", "A hairstyle", "A gemstone",
+      "A card game", "A musical", "A sandwich filling", "Something square"
+    ]
+  },
+  {
+    "name": "Crimson and Clover",
+    "artist": "Tommy James and the Shondells",
+    "quote": "Crimson and clover, over and over",
+    "categories": [
+      "A colour", "Something red", "Words associated with luck", "A flower",
+      "Something in a supermarket", "Excuses for being late to work", "Something with a tail", "Things that jump",
+      "Something at a theme park", "Disney characters", "Something at bex and deans wedding", "Ways to kill time"
+    ]
+  },
+  {
+    "name": "Che la luna",
+    "artist": "Louis Prima",
+    "quote": "Che la luna mezzo mare",
+    "categories": [
+      "A type of pasta", "A type of bread", "Something Italian", "A place in Europe",
+      "Something a mum would say", "A terrible gift", "An excuse for not doing homework", "The worst superpower",
+      "Something you shouldn't lick", "A guilty pleasure", "A type of hat", "Something you can't live without"
     ]
   }
 ]
