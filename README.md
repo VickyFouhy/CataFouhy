@@ -1,14 +1,74 @@
 # Fattegories
 
-A Scattergories-style party game played in the browser. One person creates a room,
-others join with a 4-letter code or a link, and rounds are played and scored together.
+A Scattergories-style party game played in the browser, with category lists named after songs.
 
-Status: the basic game is playable (rooms, list voting, timed rounds, democracy and judge
-review, scores). See [Next work](#next-work) for what's left.
+## ▶ [Play now: casa.graphsandpolynomials.xyz](https://casa.graphsandpolynomials.xyz)
+
+One person creates a room and shares the 4-letter code or link. Everyone else joins on
+their phone or laptop. No sign-up needed.
 
 ---
 
-## Run it
+## How to play
+
+1. **Create or join a room.** Join as a *player*, or tick *viewer* to watch (or to judge).
+2. **Vote for a list.** Players vote in the lobby for which song's list to play next.
+3. **The host starts the round.** A random letter is drawn and the clock starts.
+   Write one answer per category, each starting with that letter.
+4. **Review.** When time's up, answers are reviewed one category at a time, anonymously.
+   Players vote on each other's answers (*democracy*), or a viewer decides (*judge*).
+5. **Back to the lobby.** Everyone sees their total and what they gained that round
+   (e.g. `23 +7`), and the round winner is marked. Play as many rounds as you like.
+
+### Scoring
+
+| Answer | Points |
+|---|---|
+| Accepted | 1 |
+| Vote tied | ½ |
+| Rejected, blank, wrong letter, or the same as someone else's | 0 |
+| ✨ **Alliteration** bonus (if on): "Big Blue Bus" for B | 3 (1 per word starting with the letter) |
+| ⭐ **Clever** bonus (if on): the judge stars it, or at least half the other players do | +1 |
+
+"The", "A" and "An" at the start are ignored, and so are capital letters and extra spaces.
+So "The Beatles" counts for B, and is the same answer as "beatles".
+
+---
+
+## Full rules
+
+**Rooms**
+- Join with a 4-letter code or a `/room/CODE` link. No size limit.
+- A room is deleted 30 seconds after everyone has left.
+
+**People**
+- Joining makes you a **player** unless you choose **viewer**. Anyone who joins during a round is a viewer.
+- You can switch between player and viewer in the lobby.
+- Closing the tab or losing connection marks you as *away*. Come back in the same browser and you're the same person.
+- The **Exit** button removes you from the room for good.
+- The creator starts as **host** and can hand the role to anyone. If the host leaves, someone else present becomes host.
+
+**A round**
+- The list with the most player votes is played (ties broken at random).
+- The host picks the round length (1–4 minutes), the mode (democracy or judge) and the bonuses.
+  Judge mode needs a viewer to be the judge.
+- The letter is random and never Q, U, V, X, Y or Z.
+- The round ends when the timer runs out. The host can end it early.
+- Viewers and the judge can watch everyone's answers appear live. Players can't.
+
+**Review**
+- Blank answers, wrong letters and duplicates score 0 automatically.
+- **Democracy:** players vote yes or no on everyone else's answers. Majority wins, and a tie gets ½ point.
+  An answer is settled as soon as the remaining votes can't change it.
+- **Judge:** the judge says yes or no. If the judge is away, the host decides.
+- The host (or judge) moves to the next category once every answer is settled.
+- Scores carry over between rounds. The host can adjust a score by a point, or reset everyone's, in the lobby.
+
+---
+
+## Run it yourself
+
+Needs Python 3.9 or newer.
 
 ```bash
 python3 -m venv .venv
@@ -17,14 +77,17 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Open http://localhost:5050. For other devices on the same Wi-Fi, run
-`HOST=0.0.0.0 python app.py` and use `http://<this machine's IP>:5050`.
-Each browser is one person (the identity token is kept in `localStorage`), so to play several
-people on one machine use different browsers or browser profiles.
+Open http://localhost:5050. Each browser counts as one person, so use different browsers
+to test with several people.
 
-Checks: `python -m unittest` (run from the project root).
+Tests: `python -m unittest`
 
-For the public HTTPS site on lumineers, see [the deployment instructions](deploy/README.md).
+To host it publicly behind Caddy, see [deploy/README.md](deploy/README.md).
+
+### Add or edit lists
+
+All lists are in [`data/lists.json`](data/lists.json). Each has a song name, artist, a short
+quote shown during the round, and its categories. Restart the server after editing.
 
 ---
 
@@ -32,85 +95,23 @@ For the public HTTPS site on lumineers, see [the deployment instructions](deploy
 
 | File | Job |
 |---|---|
-| `store.py` | **The one place data lives** (in memory): the lists, rooms, secret tokens, open connections. |
-| `rooms.py` | Rules for one room: members, roles, host, drop vs exit, lobby settings, starting/ending rounds, what each person may see (`view`). |
-| `game.py` | Rules for one round: answers, letter check, duplicates, democracy votes, judge decisions, scoring. |
-| `app.py` | **Routing only.** Socket.IO events → store/room → send each person their own view. |
-| `data/lists.json` | Game content: lists (name, artist, quote, categories). Each new room takes a copy. |
-| `templates/index.html`, `static/app.js`, `static/style.css` | The page. `app.js` only displays what the server sends. |
-| `tests/` | The agent's own checks (the developer tests by hand in the browser). |
+| `store.py` | All data, in memory: lists, rooms, player tokens, connections. |
+| `rooms.py` | Rules for one room: members, host, roles, lobby, starting and ending rounds, what each person sees. |
+| `game.py` | Rules for one round: answers, letter and duplicate checks, voting, judging, bonuses, scoring. |
+| `app.py` | Routing only: Socket.IO events in, each person's view out. |
+| `wsgi.py`, `gunicorn.conf.py`, `deploy/` | Production hosting. |
+| `templates/`, `static/` | The web page. It only displays what the server sends. |
+| `data/lists.json` | The song lists and categories. |
 
-Principles to keep:
-- Rules live in `rooms.py` / `game.py`; they never read the clock or global randomness: time and RNG are passed in.
-- `app.py` contains no game logic.
-- All data goes through `store.py`.
-- Secret tokens never appear in any view. Players never receive other players' answers during play.
+The game rules (`rooms.py`, `game.py`) don't know about the web server, the clock or randomness:
+time and random numbers are passed in, which keeps them easy to test.
 
----
+## Known limits
 
-## Agreed rules (the source of truth)
+- Restarting the server ends all games, because rooms are kept in memory.
+- There are no accounts: anyone with a room's code can join it.
+- Member ids are still shown on screen; they'll be hidden.
 
-**Rooms**
-- Room states: `LOBBY` or `IN_GAME` (a round is being played). The room returns to the lobby between rounds.
-- Found by 4-letter code or a link `/room/CODE`. A link only offers *Join* (no *Create*).
-- Deleted 30 seconds after nobody is present. No size limit.
-- Names aren't unique and can't be changed; member ids are the unique key.
+## License
 
-**People**
-- Joining defaults to **player**; **viewer** must be chosen. Joining during a round always makes you a viewer.
-- Roles persist; people switch player/viewer themselves in the lobby.
-- **Drop** (closed tab, lost connection, refresh) = shown as away; the same browser comes back as the same person (secret token in `localStorage`), as a player if they were one.
-- **Exit** (button) = removed for good; the token stops working and every open tab of that browser returns to the start screen.
-- The creator starts as host and can hand the role to anyone. If the host drops or exits, a random present member becomes host. The last person present is host.
-
-**A round**
-- Players vote for the next list in the lobby; the host presses *Start round*: the list with the most votes wins (random tie-break; random list if no votes).
-- The host picks the round length (1–4 min) and the mode each round: **democracy** or **judge**. The judge must be a present **viewer**; with no viewers there's no judge mode.
-- Letter: uniform random, never Q U V X Y Z. Nobody can change it.
-- The round ends only when the timer runs out. The host can **End round** at any time (points from categories already finished in review are kept).
-- Viewers and the judge watch a live table of everyone's answers (categories × players). Players never see it.
-
-**Review** (one category at a time, answers anonymous)
-- Blank, wrong letter and duplicates score 0 automatically and skip the vote. Duplicates and the letter check ignore case, extra spaces and a leading "The/A/An".
-- Democracy: present players vote, never on their own answer. Majority yes = 1, majority no = 0, **tie = 0.5**. An answer is decided once the remaining votes can't change its result. Only present players count, so a review can't get stuck. Votes can be changed until *Next*.
-- Judge: the judge says yes (1) or no (0). If the judge isn't present, the host judges.
-- *Next* is manual (host, or the judge in judge mode) and only possible once every answer in the category is decided.
-- Scores carry over between rounds until the host resets them (lobby).
-
----
-
-## Working agreement for agents
-
-The developer supervises every change. Work like this:
-
-1. **One small step at a time.** Before writing any code, say what will change, file by file, in a few lines, and **wait for an explicit yes**.
-2. **Ask questions one at a time**, short and concrete. No walls of text.
-3. **Don't invent rules or features.** If something must be decided to make code work, ask; if you must fill a gap, say so plainly when handing over.
-4. **The developer tests by hand** in the browser. Keep `tests/` passing as your own check (`python -m unittest`), but don't present test counts as proof, and don't take UI screenshots. Tell the developer what to try.
-5. **Git:** never run `fetch`, `pull` or `push`. The developer does all remote operations (the SSH key has a passphrase). Commit locally only when asked.
-6. **Servers:** don't start, stop or kill the developer's server; tell them when to restart.
-7. Keep the structure above: rules in `rooms.py`/`game.py`, data in `store.py`, routing only in `app.py`.
-
-Two people use this project: the developer, and a non-coding colleague who designed the game's
-content and extra rules (the song lists, bonuses). Explain things to the colleague in plain English.
-
----
-
-## Next work
-
-In order, each as small supervised steps:
-
-1. **Hosting behind Caddy** on the home server: configuration and commands are in
-   [deploy/README.md](deploy/README.md). Production uses one threaded Gunicorn worker,
-   starts the game clock through `wsgi.py`, and binds to localhost behind Caddy.
-   `HOST` and `PORT` are configurable through the environment.
-2. **Bring back the colleague's extras** (they're agreed): alliteration bonus, clever ⭐ bonus, host score edits, and the song quote on the letter screen (`quote` and `artist` are already in `data/lists.json`). The earlier prototype on the `scratch` branch implements all four: `git show scratch:game.py`.
-3. **Stop showing member ids** on screen.
-4. **Upgrade Python.** The current venv is 3.9 (end of life); code is written to run on it.
-
-Known, accepted for now: a server restart loses all rooms; the judge sees who wrote each answer while watching.
-
-## Branches
-
-- `main` / `dev`: this version.
-- `scratch`: the earlier prototype, kept for reference (includes the extras and a plain-English guide).
+[MIT](LICENSE)

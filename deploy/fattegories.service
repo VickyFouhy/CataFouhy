@@ -4,12 +4,12 @@ After=network.target
 
 [Service]
 Type=simple
-User=ari
-WorkingDirectory=/home/ari/CataFouhy
+User=<user>
+WorkingDirectory=/home/<user>/CataFouhy
 Environment=HOST=127.0.0.1
 Environment=PORT=5050
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/home/ari/CataFouhy/.venv/bin/gunicorn --config /home/ari/CataFouhy/gunicorn.conf.py wsgi:app
+ExecStart=/home/<user>/CataFouhy/.venv/bin/gunicorn --config /home/<user>/CataFouhy/gunicorn.conf.py wsgi:app
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=true

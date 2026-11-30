@@ -1,65 +1,51 @@
-# Hosting on lumineers
+# Hosting behind Caddy
 
-Public address: **https://casa.graphsandpolynomials.xyz**.
-These commands assume Arch Linux, user `ari`, and the checkout at
-`/home/ari/CataFouhy`. The production server needs Python 3.10 or newer.
-If the checkout lives elsewhere, edit both paths in `fattegories.service`.
+These steps put the game on a public HTTPS address on a Linux server (written for Arch Linux;
+other distributions need their own package commands). The server needs Python 3.10 or newer.
+
+Replace the placeholders throughout:
+
+| Placeholder | Meaning |
+|---|---|
+| `<user>` | The Linux user that runs the game |
+| `<domain>` | The public address, e.g. `game.example.com` |
+
+The checkout is assumed to be at `/home/<user>/CataFouhy`. If it lives elsewhere, change the
+paths in `fattegories.service` as well.
 
 ## 1. DNS and router
 
-The existing DDNS A record for `casa.graphsandpolynomials.xyz` must point to the
-router's public IPv4 address. No further Porkbun record is needed for this name.
-If there is an AAAA record, it must also reach lumineers over IPv6; remove a stale
-AAAA record if IPv6 is not configured.
+- Point the domain's DNS A record at your public IPv4 address. If there's an AAAA (IPv6)
+  record, it must reach the server too; otherwise remove it.
+- Give the server a fixed local IP address in the router's DHCP settings.
+- Forward TCP ports **80** and **443** to that address. Don't forward port 5050.
+  If the server has a firewall, allow incoming TCP 80 and 443.
 
-Reserve `192.168.0.11` for lumineers in the router's DHCP settings. Create two
-separate port-forward rules:
-
-| Protocol | External start/end | Internal IP | Internal start/end |
-| --- | --- | --- | --- |
-| TCP | 80 / 80 | 192.168.0.11 | 80 / 80 |
-| TCP | 443 / 443 | 192.168.0.11 | 443 / 443 |
-
-Leave the SSH forwarding rule in place. Do not forward port 5050. If a host
-firewall is enabled, it must allow incoming TCP 80 and 443 as well.
-
-## 2. Install packages (root shell)
-
-`ari` currently cannot use sudo. Enter a root shell with `su -`, then run:
+## 2. Install packages (as root)
 
 ```bash
 pacman -Syu --needed caddy python python-pip git
 ```
 
-## 3. Prepare the game (ari's shell)
-
-Exit the root shell with `exit`. Clone the repository to the expected path if
-this is the first deployment:
+## 3. Prepare the game (as `<user>`)
 
 ```bash
-git clone git@github.com:VickyFouhy/CataFouhy.git /home/ari/CataFouhy
-cd /home/ari/CataFouhy
-```
-
-If the checkout already exists, use `cd /home/ari/CataFouhy` and `git pull --ff-only`
-instead. The deployment changes must first be committed and pushed from the
-development machine.
-
-```bash
+git clone https://github.com/VickyFouhy/CataFouhy.git /home/<user>/CataFouhy
+cd /home/<user>/CataFouhy
 python -m venv .venv
 .venv/bin/python -m pip install -r requirements-production.txt
 ```
 
-## 4. Install and start the services (root shell)
+## 4. Install and start the services (as root)
 
-Enter `su -` again. The following installs a fresh Caddy configuration; if Caddy
-already serves other sites, add the block from `deploy/Caddyfile` to its existing
-configuration instead of replacing it.
+Fill in the placeholders while installing the two config files. If Caddy already serves other
+sites, add the block from `deploy/Caddyfile` to its existing configuration instead of replacing it.
 
 ```bash
-install -m 644 /home/ari/CataFouhy/deploy/fattegories.service /etc/systemd/system/fattegories.service
-cp -a /etc/caddy/Caddyfile /etc/caddy/Caddyfile.before-fattegories
-install -m 644 /home/ari/CataFouhy/deploy/Caddyfile /etc/caddy/Caddyfile
+cd /home/<user>/CataFouhy
+sed 's#<user>#YOUR_USER#g' deploy/fattegories.service > /etc/systemd/system/fattegories.service
+cp -a /etc/caddy/Caddyfile /etc/caddy/Caddyfile.backup
+sed 's#<domain>#YOUR_DOMAIN#g' deploy/Caddyfile > /etc/caddy/Caddyfile
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 systemctl daemon-reload
 systemctl enable --now fattegories
@@ -69,50 +55,42 @@ systemctl reload caddy
 systemctl --no-pager --full status fattegories caddy
 ```
 
-Caddy obtains and renews the certificate and redirects HTTP to HTTPS. Its
-reverse proxy also carries Socket.IO WebSocket connections. Gunicorn binds only
-to localhost. Keep **one worker** and **preload disabled**: rooms live in memory,
-and the round clock starts inside that worker.
+(Replace `YOUR_USER` and `YOUR_DOMAIN` in the two `sed` lines with your real values.)
 
-## 5. Check from outside the home network
+Caddy obtains and renews the HTTPS certificate, redirects HTTP to HTTPS, and passes the game's
+WebSocket connections through. Gunicorn listens only on localhost. Keep **one worker** and
+**preload disabled**: rooms live in memory, and the round clock starts inside that worker.
 
-On a phone with Wi-Fi switched **off**, open
-`https://casa.graphsandpolynomials.xyz`. Create a room, join it from a second
-browser, and start a round. Check that both browsers see updates, that the timer
-ends the round, and that refreshing rejoins the same player.
+## 5. Check from outside
 
-Useful checks on lumineers:
+On a phone with Wi-Fi switched **off**, open `https://<domain>`. Create a room, join it from a
+second browser, and start a round. Check that both see updates, that the timer ends the round,
+and that refreshing rejoins the same player.
+
+Useful checks on the server:
 
 ```bash
-curl -I http://casa.graphsandpolynomials.xyz
-curl -I https://casa.graphsandpolynomials.xyz
+curl -I https://<domain>
 journalctl -u fattegories -u caddy -n 80 --no-pager
 ss -ltnp
 ```
 
-If localhost works but the public URL times out, check router forwarding, the
-host firewall, and DNS. The router's WAN address must be a public address; CGNAT
-or a second router upstream needs a different setup. Testing from mobile data
-avoids problems with routers that cannot loop back to their own public address.
+If localhost works but the public address times out, check port forwarding, the firewall and
+DNS. Your router's WAN address must be a real public address (CGNAT needs a different setup).
 
 ## Updates
 
-As `ari`, in `/home/ari/CataFouhy`:
+As `<user>`, in `/home/<user>/CataFouhy`:
 
 ```bash
 git pull --ff-only
 .venv/bin/python -m pip install -r requirements-production.txt
 ```
 
-Then, as root:
+Then, as root: `systemctl restart fattegories`
 
-```bash
-systemctl restart fattegories
-```
-
-Restarts and deployments erase active rooms and scores. Both services start
-automatically after a reboot.
+Restarts erase active rooms and scores. Both services start automatically after a reboot.
 
 References: [Flask-SocketIO deployment](https://flask-socketio.readthedocs.io/en/latest/deployment.html),
-[Caddy HTTPS setup](https://caddyserver.com/docs/quick-starts/https), and
+[Caddy HTTPS setup](https://caddyserver.com/docs/quick-starts/https),
 [Caddy installation](https://caddyserver.com/docs/install).
